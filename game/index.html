@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanternfall — a turn-based tactics game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1200px 700px at 30% 0%, #2c2140 0%, #171126 55%, #0e0a1a 100%);
+    color: #f0e6d2; min-height: 100vh; padding: 10px 14px;
+  }
+  header { display: flex; align-items: baseline; gap: 16px; max-width: 1220px; margin: 0 auto 8px; }
+  header h1 { font-size: 28px; letter-spacing: 1px; color: #ffe9a8; text-shadow: 0 2px 14px rgba(255,170,60,.45); }
+  header h1 .flame { color: #ff9a4e; }
+  header p { color: #cbbd9e; font-style: italic; font-size: 15px; }
+  main { display: flex; gap: 14px; max-width: 1220px; margin: 0 auto; align-items: flex-start; }
+  #board {
+    width: 792px; height: 576px; flex: none; cursor: pointer;
+    border: 3px solid #6e5638; border-radius: 8px;
+    box-shadow: 0 14px 44px rgba(0,0,0,.6), 0 0 0 1px #2c2140;
+  }
+  aside { flex: 1; min-width: 330px; display: flex; flex-direction: column; gap: 8px; }
+  .panel {
+    background: rgba(34,26,52,.82); border: 1px solid #574a78; border-radius: 8px;
+    padding: 8px 11px; box-shadow: 0 6px 20px rgba(0,0,0,.4);
+  }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 2px; color: #c9a86a; margin-bottom: 7px; }
+  #status { display: flex; align-items: center; gap: 12px; }
+  #round { font-size: 22px; font-weight: bold; color: #ffe9a8; }
+  #phase { font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #2c6e3c; color: #eaffea; }
+  #phase.enemy { background: #8a2c2c; } #phase.won { background: #a87c1e; } #phase.lost { background: #444; }
+  #score { margin-left: auto; font-size: 13px; color: #cbbd9e; text-align: right; }
+  #intro p { font-size: 13.5px; line-height: 1.45; color: #e2d5b8; }
+  #intro p + p { margin-top: 4px; }
+  .turn-row {
+    display: flex; align-items: center; gap: 7px; padding: 2px 6px; border-radius: 6px; font-size: 13px;
+  }
+  .turn-row.player { cursor: pointer; }
+  .turn-row.player:hover { background: rgba(255,233,168,.1); }
+  .turn-row.selected { background: rgba(255,233,168,.18); outline: 1px solid #f2c14e; }
+  .turn-row.acted { opacity: .45; } .turn-row.dead { opacity: .35; text-decoration: line-through; }
+  .glyph {
+    width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; flex: none; border: 1.5px solid rgba(255,240,200,.6);
+  }
+  .who { display: flex; flex-direction: row; align-items: baseline; gap: 5px; width: 150px; line-height: 1.15; white-space: nowrap; overflow: hidden; }
+  .who small { color: #b7a888; font-size: 10.5px; }
+  .hpbar { flex: 1; height: 8px; background: rgba(0,0,0,.55); border-radius: 4px; overflow: hidden; }
+  .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #5cae68, #9fe8a8); }
+  .enemy .hpbar i { background: linear-gradient(90deg, #b04a4a, #ff8a7a); }
+  .hpnum { width: 26px; text-align: right; font-weight: bold; }
+  #unit-card h3 { font-size: 17px; color: #ffe9a8; }
+  #unit-card h3 small { font-size: 12px; color: #b7a888; font-weight: normal; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px 14px; margin-top: 6px; font-size: 13.5px; }
+  .stats b { color: #ffd94e; }
+  .gift { margin-top: 6px; font-style: italic; color: #a8d8a8; font-size: 13.5px; }
+  .hint { color: #cbbd9e; font-size: 13.5px; line-height: 1.5; }
+  #forecast:empty { display: none; }
+  #forecast { border-color: #b04a4a; background: rgba(70,26,34,.85); }
+  #forecast h3 { color: #ffb0a0; font-size: 16px; margin-bottom: 4px; }
+  #forecast p { font-size: 13.5px; }
+  #forecast .dmg { color: #ffd94e; font-size: 16px; }
+  #forecast .lethal { color: #ff7a6e; }
+  #controls { display: flex; gap: 8px; }
+  button {
+    font-family: inherit; font-size: 14.5px; padding: 9px 14px; border-radius: 7px; cursor: pointer;
+    background: linear-gradient(180deg, #574a78, #3d3260); color: #ffeecb; border: 1px solid #8a7ab8;
+  }
+  button:hover:not(:disabled) { background: linear-gradient(180deg, #6a5a96, #4a3d75); }
+  button:disabled { opacity: .4; cursor: default; }
+  #end-turn { flex: 1; background: linear-gradient(180deg, #b8862e, #8a5f14); border-color: #f2c14e; font-weight: bold; }
+  #log { list-style: none; font-size: 13px; line-height: 1.5; }
+  #log span { color: #8a7ab8; margin-right: 7px; font-size: 11px; }
+  #log .good { color: #b8e8b8; } #log .bad { color: #ffb0a0; }
+  footer { max-width: 1220px; margin: 10px auto 0; color: #9a8bb8; font-size: 13px; text-align: center; }
+  kbd { background: #2c2140; border: 1px solid #574a78; border-radius: 4px; padding: 0 5px; font-family: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="flame">✦</span> Lanternfall</h1>
+  <p>Four lanterns against the Cindermaw warband — a turn-based tactics game</p>
+</header>
+<main>
+  <canvas id="board" width="792" height="576"></canvas>
+  <aside>
+    <section class="panel" id="status">
+      <span id="round">Round 1</span>
+      <span id="phase">Your move</span>
+      <span id="score"></span>
+    </section>
+    <section class="panel">
+      <h2>Turn order</h2>
+      <div id="turn-order"></div>
+    </section>
+    <section class="panel" id="unit-card"></section>
+    <section class="panel" id="forecast"></section>
+    <section id="controls">
+      <button id="end-turn">End turn ⏵</button>
+      <button id="wait">Wait</button>
+      <button id="restart">↺ Restart</button>
+      <button id="mute">🔊 Sound on</button>
+    </section>
+    <section class="panel">
+      <h2>Battle log</h2>
+      <ul id="log"></ul>
+    </section>
+  </aside>
+</main>
+<footer>
+  Click a Guard unit → blue tiles are steps, red tiles are strikes → click a ringed foe.
+  Keys: <kbd>←↑↓→</kbd> cursor · <kbd>Enter</kbd> confirm · <kbd>Tab</kbd> next unit ·
+  <kbd>E</kbd> end turn · <kbd>Esc</kbd> cancel · <kbd>R</kbd> restart. Right-click cancels.
+</footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
