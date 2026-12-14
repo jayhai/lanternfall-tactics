@@ -19,6 +19,8 @@ export const TERRAIN = {
   '*': { name: 'Ember shrine', cost: 1, def: 2, heal: 6, passable: true },
 };
 
+// The vale: the river splits the board, one bridge at row 3, the shrine
+// in the south-east corner where Kazghar makes his stand.
 export const MAP = [
   '..F...~..F.',
   '.R..H.~.F..',

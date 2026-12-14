@@ -44,6 +44,7 @@ function select(unit) {
   view.targets = unit.moved ? [...hits, ...heals] : [];
   sfx.select();
   refreshSidebar(state, view);
+  return unit;
 }
 
 function afterAction(unit) {
@@ -268,7 +269,7 @@ function stage(shot) {
     place('Kazghar', 10, 7, 42);
     say(state, 'Bram strikes Ghor for 6.', 'good');
     say(state, 'Sella can strike — click a ringed target, or Wait.');
-    const sella = select(state.units.find(u => u.name === 'Sella')) || view.selected;
+    const sella = select(state.units.find(u => u.name === 'Sella'));
     view.hoverUnit = state.units.find(u => u.name === 'Ghor');
     view.forecast = { attacker: sella, defender: view.hoverUnit, ...forecast(state, sella, view.hoverUnit) };
   } else if (shot === 'aoe') {

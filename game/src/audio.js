@@ -1,14 +1,19 @@
 // Lanternfall — synthesized sound: every cue is WebAudio, no audio files.
+// A single lazily-created AudioContext is shared by all tones; if the
+// browser refuses audio (autoplay policy, no device), cues fail silently.
 
 let ctx = null;
 export let muted = false;
 
 export function toggleMute() { muted = !muted; return muted; }
 
+// One oscillator blip: start at `freq`, optionally slide by `slide` Hz
+// over `dur` seconds, with an exponential decay so it never clicks.
 function tone(freq, dur, type = 'sine', gain = 0.08, slide = 0, delay = 0) {
   if (muted) return;
   try {
     ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
     const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.type = type;

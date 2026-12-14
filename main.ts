@@ -13,9 +13,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
+// Resolve paths from this file, not the caller's working directory.
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Stage the playable game and its screenshots into the output folder.
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -34,8 +36,9 @@ const caps: DossierCaps = {
 };
 
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log('Lanternfall dossier written to', join(out, 'dossier.json'));
+  const dossierPath = join(out, 'dossier.json');
+  writeFileSync(dossierPath, buildDossier(out, caps));
+  console.log('Lanternfall dossier written to', dossierPath);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error('dossier refused:', err.message);

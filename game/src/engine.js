@@ -128,15 +128,18 @@ export function targetsFrom(state, unit, from = unit) {
   return { hits, heals };
 }
 
+// The strongest guard aura shielding a defender, if any ally stands by.
+function guardBonus(state, defender) {
+  const guards = alive(state, defender.side)
+    .filter(a => a.id !== defender.id && stats(a).guard && dist(a, defender) === 1)
+    .map(a => stats(a).guard);
+  return guards.length ? Math.max(...guards) : 0;
+}
+
 // Damage preview: attack minus defence, terrain cover and a guarding ally.
 export function forecast(state, attacker, defender) {
   const cover = terrainAt(defender.x, defender.y).def;
-  const guard = alive(state, defender.side).some(a =>
-    a.id !== defender.id && stats(a).guard && dist(a, defender) === 1)
-    ? Math.max(...alive(state, defender.side)
-        .filter(a => a.id !== defender.id && stats(a).guard && dist(a, defender) === 1)
-        .map(a => stats(a).guard))
-    : 0;
+  const guard = guardBonus(state, defender);
   const dmg = Math.max(1, stats(attacker).atk - stats(defender).def - cover - guard);
   const counter = !defender.dead && inRange(defender, attacker)
     ? Math.max(1, stats(defender).atk - stats(attacker).def
@@ -237,6 +240,12 @@ export function gradeLine(state) {
 
 // ---- Enemy phase -------------------------------------------------------
 
+// How tempting a target is: raw damage, a kill, and soft high-value prey.
+function targetScore(state, unit, foe) {
+  const f = forecast(state, unit, foe);
+  return f.dmg + (f.lethal ? 30 : 0) + (foe.cls === 'cleric' ? 6 : 0);
+}
+
 // Score every reachable tile: prefer ending in range of a soft target,
 // value cover, dislike standing where the whole Guard can hit back.
 export function bestEnemyMove(state, unit) {
@@ -248,9 +257,7 @@ export function bestEnemyMove(state, unit) {
     let score = terrainAt(tile.x, tile.y).def * 2.2;
     let target = null;
     if (hits.length) {
-      target = hits.sort((a, b) =>
-        (forecast(state, unit, b).dmg + (b.hp <= forecast(state, unit, b).dmg ? 30 : 0) + (b.cls === 'cleric' ? 6 : 0))
-        - (forecast(state, unit, a).dmg + (a.hp <= forecast(state, unit, a).dmg ? 30 : 0) + (a.cls === 'cleric' ? 6 : 0)))[0];
+      target = hits.sort((a, b) => targetScore(state, unit, b) - targetScore(state, unit, a))[0];
       const f = forecast(state, unit, target);
       score += 40 + f.dmg * 2 + (f.lethal ? 60 : 0) - f.counter * 1.4
         + (target.cls === 'cleric' ? 10 : 0) + (target.cls === 'mage' ? 6 : 0);
@@ -259,7 +266,7 @@ export function bestEnemyMove(state, unit) {
       score += 20 - nearest * 3;
       if (unit.cls === 'warlord') score -= Math.abs(tile.x - 10) + Math.abs(tile.y - 7); // guards the shrine
     }
-    // Keep some distance from Bram's guard aura unless striking.
+    // A whisper of randomness keeps the warband from marching in lockstep.
     score += roll(state) * 0.6;
     if (score > best.score) best = { ...tile, score, target };
   }
@@ -267,7 +274,7 @@ export function bestEnemyMove(state, unit) {
 }
 
 // Returns a list of steps for main.js to animate one at a time:
-// {unit, path} then {unit, target} or {unit, wait:true}.
+// {unit, from, moveTo, target} for each foe that acts.
 export function planEnemyPhase(state) {
   const steps = [];
   for (const unit of alive(state, 'enemy')) {

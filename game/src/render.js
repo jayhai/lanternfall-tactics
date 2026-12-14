@@ -7,6 +7,8 @@ import { tileChar, stats, unitAt } from './engine.js';
 export const W = COLS * TILE;   // 792
 export const H = ROWS * TILE;   // 576
 
+const TAU = Math.PI * 2;
+
 // Deterministic per-tile jitter so the vale looks hand-scattered but stable.
 function jitter(x, y, n) {
   let h = (x * 374761393 + y * 668265263 + n * 2246822519) >>> 0;
@@ -33,7 +35,7 @@ function tileBase(ctx, x, y, ch, time) {
     const lx = px + 12 + jitter(x, y, 5) * 44, ly = py + 12 + jitter(x, y, 6) * 44;
     const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 16);
     glow.addColorStop(0, 'rgba(255,190,90,0.85)'); glow.addColorStop(1, 'rgba(255,190,90,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx, ly, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx, ly, 16, 0, TAU); ctx.fill();
     return;
   }
   const ground = {
@@ -54,7 +56,7 @@ function tileBase(ctx, x, y, ch, time) {
     }
     if (jitter(x, y, 40) > 0.55) {
       ctx.fillStyle = 'rgba(255,180,80,0.8)';
-      ctx.beginPath(); ctx.arc(px + 10 + jitter(x, y, 41) * 52, py + 10 + jitter(x, y, 42) * 52, 2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + 10 + jitter(x, y, 41) * 52, py + 10 + jitter(x, y, 42) * 52, 2, 0, TAU); ctx.fill();
     }
   }
   if (ch === 'F') { // three pines
@@ -106,7 +108,7 @@ function tileBase(ctx, x, y, ch, time) {
       const fx = px + TILE / 2, fy = py + 40 + Math.sin(time / 180) * 2;
       const glow = ctx.createRadialGradient(fx, fy, 2, fx, fy, 34);
       glow.addColorStop(0, 'rgba(255,170,60,0.95)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(fx, fy, 34, 0, 7); ctx.fill();
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(fx, fy, 34, 0, TAU); ctx.fill();
       ctx.fillStyle = '#ffd94e';
       ctx.beginPath();
       ctx.moveTo(fx, fy - 20); ctx.quadraticCurveTo(fx + 9, fy - 2, fx, fy + 8);
@@ -122,20 +124,20 @@ function drawUnit(ctx, state, u, time) {
   const cx = (u.px + 0.5) * TILE, cy = (u.py + 0.5) * TILE + Math.sin(time / 600 + u.id * 1.7) * 1.6;
   // Ground shadow and side ring.
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.beginPath(); ctx.ellipse(cx, cy + 24, 22, 7, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy + 24, 22, 7, 0, 0, TAU); ctx.fill();
   const done = u.side === 'player' && u.acted && state.phase === 'player';
   const grad = ctx.createRadialGradient(cx - 8, cy - 12, 4, cx, cy, 30);
   grad.addColorStop(0, done ? '#8b8b8b' : c.color);
   grad.addColorStop(1, done ? '#555' : c.dark);
   ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 26, 0, TAU); ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = u.side === 'player' ? '#ffe9a8' : '#ffb0a0';
   if (done) ctx.strokeStyle = '#999';
   ctx.stroke();
   if (u.flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${u.flash * 0.75})`;
-    ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, 26, 0, TAU); ctx.fill();
   }
   ctx.fillStyle = '#fff8ea';
   ctx.font = '30px Georgia, serif';
@@ -199,7 +201,7 @@ export function draw(ctx, state, view, time) {
     const pulse = 30 + Math.sin(time / 160) * 3;
     ctx.strokeStyle = t.side === 'enemy' ? '#ff5340' : '#7fe89a';
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, TAU); ctx.stroke();
     ctx.fillStyle = ctx.strokeStyle;
     ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText(t.side === 'enemy' ? '⚔' : '✚', cx + 24, cy - 24);
@@ -223,14 +225,14 @@ export function draw(ctx, state, view, time) {
     const u = view.selected;
     ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 3;
     ctx.setLineDash([7, 5]); ctx.lineDashOffset = -time / 40;
-    ctx.beginPath(); ctx.arc((u.px + 0.5) * TILE, (u.py + 0.5) * TILE, 33, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc((u.px + 0.5) * TILE, (u.py + 0.5) * TILE, 33, 0, TAU); ctx.stroke();
     ctx.setLineDash([]);
   }
   // Particles and floating numbers.
   for (const p of state.particles) {
     ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
     ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc((p.x + 0.5) * TILE + p.vx * p.t * 60, (p.y + 0.5) * TILE + p.vy * p.t * 60, 3.2, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc((p.x + 0.5) * TILE + p.vx * p.t * 60, (p.y + 0.5) * TILE + p.vy * p.t * 60, 3.2, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center';
